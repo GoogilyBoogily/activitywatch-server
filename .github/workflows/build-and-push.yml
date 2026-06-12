@@ -11,7 +11,6 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE: ${{ github.repository }} # googilyboogily/activitywatch-server (lowercased)
 
 jobs:
   build:
@@ -21,6 +20,12 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+
+      # GHCR requires a lowercase repository name; github.repository keeps the
+      # owner's original casing (GoogilyBoogily), so lowercase it explicitly.
+      - name: Compute lowercase image name
+        id: image
+        run: echo "name=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Resolve upstream aw-server-rust commit
         id: upstream
@@ -43,7 +48,7 @@ jobs:
           build-args: |
             AW_REF=${{ steps.upstream.outputs.sha }}
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE }}:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE }}:sha-${{ steps.upstream.outputs.sha }}
+            ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}:latest
+            ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}:sha-${{ steps.upstream.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
